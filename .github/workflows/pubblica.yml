@@ -29,6 +29,7 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_ACCOUNT_ID: ${{ vars.IG_ACCOUNT_ID }}
           MODO: ${{ github.event.schedule == '23 8 * * *' && 'statistiche' || 'pubblica' }}
+          BUFFER_TOKEN: ${{ secrets.BUFFER_TOKEN }}
           STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
           STATS_REPO: ${{ github.repository_owner }}/daisy-elliott-statistiche
           SOLO_CONTROLLO: ${{ inputs.solo_controllo || 'false' }}

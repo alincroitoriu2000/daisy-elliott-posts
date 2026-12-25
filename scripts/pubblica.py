@@ -97,8 +97,8 @@ def git(*a):
     return subprocess.run(["git", *a], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def salva(cartella, messaggio, **stato):
-    f = cartella / "stato.json"
+def salva(cartella, messaggio, nome="stato.json", **stato):
+    f = cartella / nome
     f.write_text(json.dumps(stato, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     git("add", str(f))
     git("commit", "-m", messaggio)
@@ -239,6 +239,23 @@ def pubblica(cartella, crea):
 
 
 def main():
+    """Instagram e TikTok sono indipendenti: se uno si ferma, l'altro va avanti."""
+    try:
+        instagram()
+    except Errore as e:
+        problemi.append("Instagram")
+        print("::error::" + str(e).replace("\n", "%0A"))
+    if MODO == "statistiche":
+        return
+    import tiktok
+    try:
+        tiktok.invia(dt.datetime.now(ZoneInfo("Europe/Rome")).date(), PROVA)
+    except tiktok.p.Errore as e:
+        problemi.append("TikTok")
+        print("::error::" + str(e).replace("\n", "%0A"))
+
+
+def instagram():
     global IO
     oggi = dt.datetime.now(ZoneInfo("Europe/Rome")).date()
     storia, post = storia_di(oggi), prossimo(oggi)

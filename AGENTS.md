@@ -1,7 +1,8 @@
 # Istruzioni per ChatGPT / Codex
 
 Questo repository serve solo a pubblicare: riceve i post di Daisy Elliott gia' finiti e uno script
-li manda su Instagram. Queste regole riguardano nomi, formati e caricamento dei file. Non cambiano
+li manda su Instagram e, tramite Buffer, su TikTok. I file si preparano una volta sola: reel, post
+singoli e caroselli escono uguali su tutti e due, le storie e il primo commento solo su Instagram. Queste regole riguardano nomi, formati e caricamento dei file. Non cambiano
 stile, testi, musica, struttura o metodo con cui i post vengono creati.
 
 Ogni post ha una cartella nuova nel ramo `main`: `posts/AAAA-MM-GG-titolo-breve/`
@@ -45,7 +46,7 @@ Storia, una al giorno, in una cartella separata: `stories/AAAA-MM-GG/`
   `riepilogo.md` per la tabella, `storico/` per i giorni passati. Leggile prima di preparare nuovi
   post e di' ad Alin cosa funziona meglio. Non cambiare stile o metodo senza il suo consenso e non
   copiare mai quei numeri in questo repository.
-- Non creare, modificare o cancellare i file `stato.json`: li scrive lo script.
+- Non creare, modificare o cancellare i file `stato.json` e `tiktok.json`: li scrive lo script.
 - Non modificare `scripts/` e `.github/`, e non toccare le cartelle gia' pubblicate.
 - Il repository e' pubblico: mai password, token o dati personali.
 - Le cartelle che iniziano con `prova` servono per i test e non vengono mai pubblicate.
