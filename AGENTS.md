@@ -30,8 +30,7 @@ Storia, una al giorno, in una cartella separata: `stories/AAAA-MM-GG/`
 
     storia.jpg    immagine verticale 9:16, oppure storia.mp4 (massimo 60 secondi). Un solo file.
 
-- Le storie escono solo nel loro giorno: vanno caricate prima delle 18:00, meglio tutta la settimana
-  insieme. Niente sondaggi, box domande, link o musica da aggiungere: conta solo cio' che si vede e
+- Le storie escono solo nel loro giorno: vanno caricate prima delle 18:00, ogni giorno, solo il contenuto del giorno. Niente sondaggi, box domande, link o musica da aggiungere: conta solo cio' che si vede e
   si sente nel file. Tieni testi e volti lontani dai bordi alto e basso.
 - La storia puo' uscire nello stesso giorno di un post.
 - La data e' il giorno di uscita. Esce al massimo un post al giorno, reel, post singolo o carosello: una data
