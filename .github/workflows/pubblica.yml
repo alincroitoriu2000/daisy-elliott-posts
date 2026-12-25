@@ -1,0 +1,29 @@
+name: Pubblica post
+on:
+  schedule:
+    - cron: "7 17 * * *" # 18:07 in inverno, 19:07 con l'ora legale
+  workflow_dispatch:
+    inputs:
+      solo_controllo:
+        description: "Solo controllo, senza pubblicare"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: pubblica
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          git config user.name "daisy-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/pubblica.py
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          SOLO_CONTROLLO: ${{ inputs.solo_controllo || 'false' }}

@@ -1,0 +1,39 @@
+# Istruzioni per ChatGPT / Codex
+
+Questo repository serve solo a pubblicare: riceve i post di Daisy Elliott gia' finiti e uno script
+li manda su Instagram. Queste regole riguardano nomi, formati e caricamento dei file. Non cambiano
+stile, testi, musica, struttura o metodo con cui i post vengono creati.
+
+Ogni post ha una cartella nuova nel ramo `main`: `posts/AAAA-MM-GG-titolo-breve/`
+
+Reel:
+
+    video.mp4     reel finito, verticale, H.264 + audio AAC, sotto i 50 MB
+    cover.jpg     la cover del reel, verticale 9:16
+    caption.txt   didascalia con hashtag
+
+Carosello:
+
+    01.jpg, 02.jpg, 03.jpg ...   le slide in ordine, da 2 a 10, tutte dello stesso formato
+    caption.txt                  didascalia con hashtag
+
+Storia, una al giorno, in una cartella separata: `stories/AAAA-MM-GG/`
+
+    storia.jpg    immagine verticale 9:16, oppure storia.mp4 (massimo 60 secondi). Un solo file.
+
+- Le storie escono solo nel loro giorno: vanno caricate prima delle 18:00, meglio tutta la settimana
+  insieme. Niente sondaggi, box domande, link o musica da aggiungere: conta solo cio' che si vede e
+  si sente nel file. Tieni testi e volti lontani dai bordi alto e basso.
+- La storia puo' uscire nello stesso giorno di un post.
+- La data e' il giorno di uscita. Esce al massimo un post al giorno, reel o carosello: una data
+  diversa per ogni post.
+- Le immagini devono essere veri JPG sotto gli 8 MB. Se sono PNG, convertile ad alta qualita'
+  senza cambiarne l'aspetto: rinominare il file non basta.
+- Le slide devono avere proporzioni tra 4:5 e 1.91:1 (per esempio 1080x1350 o 1080x1080). Se sono
+  diverse, non ritagliarle: chiedi prima ad Alin.
+- caption.txt e' in UTF-8, massimo 2200 caratteri.
+- Carica tutti i file di un post nello stesso commit. Devono essere i file veri, non link.
+- Non creare, modificare o cancellare i file `stato.json`: li scrive lo script.
+- Non modificare `scripts/` e `.github/`, e non toccare le cartelle gia' pubblicate.
+- Il repository e' pubblico: mai password, token o dati personali.
+- Le cartelle che iniziano con `prova` servono per i test e non vengono mai pubblicate.
