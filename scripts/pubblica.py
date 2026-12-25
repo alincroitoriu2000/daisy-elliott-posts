@@ -21,13 +21,17 @@ import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo
 
-API = os.environ.get("IG_API", "https://graph.instagram.com/v24.0")
 TOKEN = os.environ.get("IG_TOKEN", "").strip()
+# I token "Instagram Login" iniziano con IG; quelli "Unified Login" usano graph.facebook.com.
+VECCHIO = TOKEN.startswith("IG")
+API = os.environ.get("IG_API") or (
+    "https://graph.instagram.com/v24.0" if VECCHIO else "https://graph.facebook.com/v27.0")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 PROVA = os.environ.get("SOLO_CONTROLLO", "") == "true"
 ATTESA = float(os.environ.get("ATTESA", "10"))
 POSTS = pathlib.Path("posts")
 STORIE = pathlib.Path("stories")
+IO = "me"  # ID dell'account, impostato in main()
 NOME = re.compile(r"^(\d{4}-\d{2}-\d{2})(-.+)?$")
 
 
@@ -59,6 +63,32 @@ def api(metodo, percorso, **dati):
         raise Errore(f"Instagram ha risposto {e.code}: {testo}") from None
     except (urllib.error.URLError, TimeoutError) as e:
         raise Errore(f"Instagram non raggiungibile: {type(e).__name__}") from None
+
+
+def trova_account():
+    """Restituisce l'ID dell'unico account Instagram collegato al token."""
+    if VECCHIO:
+        return "me"
+    fisso = os.environ.get("IG_ACCOUNT_ID", "").strip()
+    if fisso:
+        return fisso
+    trovati = set()
+    try:
+        dati = api("GET", "me/assigned_instagram_accounts", fields="id")["data"]
+        trovati = {str(x["id"]) for x in dati}
+    except (Errore, KeyError):
+        pass
+    if not trovati:
+        try:
+            info = api("GET", "debug_token", input_token=TOKEN)["data"]
+            trovati = {str(i) for g in info.get("granular_scopes", [])
+                       if g.get("scope", "").startswith("instagram") for i in g.get("target_ids", [])}
+        except (Errore, KeyError):
+            pass
+    if len(trovati) != 1:
+        raise Errore(f"account Instagram trovati: {len(trovati)}, ne serve uno solo. "
+                     "Indica quello giusto nella variabile IG_ACCOUNT_ID.")
+    return trovati.pop()
 
 
 def git(*a):
@@ -164,11 +194,11 @@ def attendi(cid):
 
 def prepara(base, testo, slide):
     if not slide:
-        return attendi(api("POST", "me/media", media_type="REELS", video_url=f"{base}/video.mp4",
+        return attendi(api("POST", IO + "/media", media_type="REELS", video_url=f"{base}/video.mp4",
                            cover_url=f"{base}/cover.jpg", caption=testo)["id"])
-    figli = [attendi(api("POST", "me/media", image_url=f"{base}/{n}", is_carousel_item="true")["id"])
+    figli = [attendi(api("POST", IO + "/media", image_url=f"{base}/{n}", is_carousel_item="true")["id"])
              for n in slide]
-    return attendi(api("POST", "me/media", media_type="CAROUSEL",
+    return attendi(api("POST", IO + "/media", media_type="CAROUSEL",
                        children=",".join(figli), caption=testo)["id"])
 
 
@@ -184,7 +214,7 @@ def pubblica(cartella, crea):
     ora = dt.datetime.now(ZoneInfo("Europe/Rome")).isoformat(timespec="seconds")
     salva(cartella, f"In pubblicazione: {nome}", stato="in_pubblicazione", inizio=ora)
     try:
-        mid = api("POST", "me/media_publish", creation_id=cid)["id"]
+        mid = api("POST", IO + "/media_publish", creation_id=cid)["id"]
     except Errore as e:
         raise Errore(
             f"{e}\nControlla su Instagram se {nome} e' uscito. Se NON e' uscito, "
@@ -195,6 +225,7 @@ def pubblica(cartella, crea):
 
 
 def main():
+    global IO
     oggi = dt.datetime.now(ZoneInfo("Europe/Rome")).date()
     storia, post = storia_di(oggi), prossimo(oggi)
     print(f"Storia da pubblicare: {storia[0].name if storia else 'nessuna'}")
@@ -202,14 +233,15 @@ def main():
     if not TOKEN:
         print("::warning::Manca il Secret IG_TOKEN: non pubblico niente.")
         return
-    print("Account collegato: @" + api("GET", "me", fields="username")["username"])
+    IO = trova_account()
+    print("Account collegato: @" + api("GET", IO, fields="username")["username"])
     if PROVA:
         return
     lavori = []
     if storia:
         c, campo, nome = storia
         lavori.append((c, lambda base: attendi(
-            api("POST", "me/media", media_type="STORIES", **{campo: f"{base}/{nome}"})["id"])))
+            api("POST", IO + "/media", media_type="STORIES", **{campo: f"{base}/{nome}"})["id"])))
     if post:
         cartella, testo, slide = post
         lavori.append((cartella, lambda base: prepara(base, testo, slide)))

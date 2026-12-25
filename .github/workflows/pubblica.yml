@@ -26,4 +26,5 @@ jobs:
           python3 scripts/pubblica.py
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          IG_ACCOUNT_ID: ${{ vars.IG_ACCOUNT_ID }}
           SOLO_CONTROLLO: ${{ inputs.solo_controllo || 'false' }}
