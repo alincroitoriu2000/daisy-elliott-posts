@@ -1,7 +1,8 @@
 name: Pubblica post
 on:
   schedule:
-    - cron: "7 17 * * *" # 18:07 in inverno, 19:07 con l'ora legale
+    - cron: "7 17 * * *" # 18:07 in inverno, 19:07 con l'ora legale: pubblica
+    - cron: "23 8 * * *" # 9:23 in inverno, 10:23 con l'ora legale: statistiche
   workflow_dispatch:
     inputs:
       solo_controllo:
@@ -27,4 +28,7 @@ jobs:
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_ACCOUNT_ID: ${{ vars.IG_ACCOUNT_ID }}
+          MODO: ${{ github.event.schedule == '23 8 * * *' && 'statistiche' || 'pubblica' }}
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+          STATS_REPO: ${{ github.repository_owner }}/daisy-elliott-statistiche
           SOLO_CONTROLLO: ${{ inputs.solo_controllo || 'false' }}

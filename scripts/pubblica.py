@@ -1,7 +1,8 @@
 """Pubblica su Instagram la storia di oggi e il prossimo post in coda (al massimo uno).
 
-Coda: posts/AAAA-MM-GG-titolo/ con caption.txt e
+Coda: posts/AAAA-MM-GG-titolo/ con caption.txt, commento.txt (facoltativo) e
   - reel:      video.mp4 e cover.jpg
+  - post:      una sola immagine 01.jpg
   - carosello: da 2 a 10 immagini 01.jpg, 02.jpg, ...
 Esce il post piu' vecchio con data <= oggi (ora italiana) senza stato.json.
 Storia: stories/AAAA-MM-GG/ con storia.jpg oppure storia.mp4. Esce solo nel suo giorno.
@@ -27,6 +28,7 @@ VECCHIO = TOKEN.startswith("IG")
 API = os.environ.get("IG_API") or (
     "https://graph.instagram.com/v24.0" if VECCHIO else "https://graph.facebook.com/v27.0")
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
+MODO = os.environ.get("MODO", "pubblica")
 PROVA = os.environ.get("SOLO_CONTROLLO", "") == "true"
 ATTESA = float(os.environ.get("ATTESA", "10"))
 POSTS = pathlib.Path("posts")
@@ -102,7 +104,7 @@ def salva(cartella, messaggio, **stato):
     git("commit", "-m", messaggio)
     for tentativo in range(4):
         try:
-            git("pull", "--rebase")
+            git("pull", "--rebase", "--autostash")
             git("push")
             return
         except subprocess.CalledProcessError:
@@ -123,6 +125,9 @@ def controlla(c):
         return "manca caption.txt", []
     if not 0 < len(cap.read_text(encoding="utf-8-sig").strip()) <= 2200:
         return "didascalia vuota o oltre 2200 caratteri", []
+    commento = c / "commento.txt"
+    if commento.is_file() and not 0 < len(commento.read_text(encoding="utf-8-sig").strip()) <= 500:
+        return "commento.txt vuoto o oltre 500 caratteri", []
     if video.is_file() and slide:
         return "contiene sia un reel sia un carosello", []
     if video.is_file():
@@ -133,8 +138,8 @@ def controlla(c):
         if not cover.is_file():
             return "manca cover.jpg", []
         return ("" if jpg_ok(cover) else "cover.jpg non e' un vero JPG o supera 8 MB"), []
-    if not 2 <= len(slide) <= 10:
-        return "manca video.mp4, oppure le slide 01.jpg, 02.jpg... non sono da 2 a 10", []
+    if not 1 <= len(slide) <= 10:
+        return "manca video.mp4, oppure le slide 01.jpg, 02.jpg... non sono da 1 a 10", []
     if slide != [f"{n:02}.jpg" for n in range(1, len(slide) + 1)]:
         return "manca una slide nella numerazione", []
     for n in slide:
@@ -196,6 +201,8 @@ def prepara(base, testo, slide):
     if not slide:
         return attendi(api("POST", IO + "/media", media_type="REELS", video_url=f"{base}/video.mp4",
                            cover_url=f"{base}/cover.jpg", caption=testo)["id"])
+    if len(slide) == 1:
+        return attendi(api("POST", IO + "/media", image_url=f"{base}/{slide[0]}", caption=testo)["id"])
     figli = [attendi(api("POST", IO + "/media", image_url=f"{base}/{n}", is_carousel_item="true")["id"])
              for n in slide]
     return attendi(api("POST", IO + "/media", media_type="CAROUSEL",
@@ -222,6 +229,13 @@ def pubblica(cartella, crea):
         ) from None
     salva(cartella, f"Pubblicato: {nome}", stato="pubblicato", quando=ora, id_instagram=mid)
     print(f"Pubblicato {nome} (id {mid})")
+    commento = cartella / "commento.txt"
+    if commento.is_file():
+        try:
+            api("POST", f"{mid}/comments", message=commento.read_text(encoding="utf-8-sig").strip())
+            print("Primo commento inserito.")
+        except Errore as e:
+            raise Errore(f"{nome} e' uscito, ma il primo commento no: {e}") from None
 
 
 def main():
@@ -235,7 +249,13 @@ def main():
         return
     IO = trova_account()
     print("Account collegato: @" + api("GET", IO, fields="username")["username"])
-    if PROVA:
+    if PROVA or MODO == "statistiche":
+        import statistiche
+        statistiche.p.IO = IO
+        try:
+            statistiche.aggiorna()
+        except statistiche.p.Errore as e:
+            raise Errore(str(e)) from None
         return
     lavori = []
     if storia:
