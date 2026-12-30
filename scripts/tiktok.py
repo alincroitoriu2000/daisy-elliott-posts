@@ -73,6 +73,36 @@ def importa(org, url, nome):
     raise p.Errore(f"Buffer non riesce a leggere {nome}")
 
 
+def durata_ms(f):
+    """Durata di un MP4 in millisecondi, letta dal blocco mvhd; None se non si trova."""
+    dati = f.read_bytes()
+    i = dati.rfind(b"mvhd")
+    if i < 0:
+        return None
+    lungo = dati[i + 4] == 1  # la versione 1 usa date e durata a 64 bit
+    q = i + (24 if lungo else 16)
+    scala = int.from_bytes(dati[q:q + 4], "big")
+    durata = int.from_bytes(dati[q + 4:q + (12 if lungo else 8)], "big")
+    return durata * 1000 // scala if scala else None
+
+
+def copertina(c):
+    """Per i reel sceglie il file e il punto (ms) da usare come copertina.
+
+    TikTok accetta come copertina solo un fotogramma del video: tiktok.mp4 e' il reel con la cover
+    negli ultimi 0,5 secondi. Se manca o non va bene si usa video.mp4, senza copertina.
+    """
+    f = c / "tiktok.mp4"
+    if not f.is_file():
+        print(f"::warning::{c.name}: manca tiktok.mp4, su TikTok esce senza la cover")
+        return "video.mp4", None
+    durata = durata_ms(f) if b"ftyp" in f.read_bytes()[:32] else None
+    if not durata or durata < 1000:
+        print(f"::warning::{c.name}: tiktok.mp4 non leggibile, su TikTok esce senza la cover")
+        return "video.mp4", None
+    return f.name, durata - 250
+
+
 def da_inviare(oggi):
     for c in sorted(x for x in p.POSTS.iterdir() if x.is_dir()):
         m = p.NOME.match(c.name)
@@ -103,12 +133,19 @@ def invia(oggi, solo_controllo):
     c, slide = scelta
     base = f"https://raw.githubusercontent.com/{p.REPO}/{p.git('rev-parse', 'HEAD')}/" + \
         urllib.parse.quote(c.as_posix())
-    tipo, file = ("image", slide) if slide else ("video", ["video.mp4"])
+    punto = None
+    if slide:
+        tipo, file = "image", slide
+    else:
+        video, punto = copertina(c)
+        tipo, file = "video", [video]
     try:
         media = [{tipo: {"id": importa(org, f"{base}/{f}", f)}} for f in file]
     except p.Errore as e:
         print(f"Caricamento su Buffer non riuscito ({e}); provo con l'indirizzo diretto.")
         media = [{tipo: {"url": f"{base}/{f}"}} for f in file]
+    if punto is not None:
+        media[0]["video"]["metadata"] = {"thumbnailOffset": punto}
     dati = {"channelId": cid, "text": (c / "caption.txt").read_text(encoding="utf-8-sig").strip(),
             "schedulingType": "automatic", "mode": "shareNow", "assets": media}
     if not slide:  # i reel hanno una voce generata con l'AI: TikTok chiede di segnalarlo
@@ -121,6 +158,10 @@ def invia(oggi, solo_controllo):
          "... on PostActionSuccess { post { id } } ... on MutationError { message } } }")
     try:
         r = chiedi(q, i=dati)["createPost"]
+        if "post" not in r and punto is not None:  # rifiutato, quindi non creato: riprova senza cover
+            print(f"::warning::Buffer ha rifiutato il post con la cover ({r.get('message')}); riprovo senza.")
+            media[0]["video"].pop("metadata")
+            r = chiedi(q, i=dati)["createPost"]
         if "post" not in r:
             raise p.Errore(f"Buffer ha rifiutato il post: {r.get('message')}")
     except p.Errore as e:

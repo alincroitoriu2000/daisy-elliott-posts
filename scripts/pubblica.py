@@ -245,6 +245,13 @@ def main():
     except Errore as e:
         problemi.append("Instagram")
         print("::error::" + str(e).replace("\n", "%0A"))
+    if PROVA or MODO == "statistiche":
+        import statistiche_tiktok
+        try:
+            statistiche_tiktok.aggiorna()
+        except statistiche_tiktok.t.p.Errore as e:
+            problemi.append("Statistiche TikTok")
+            print("::error::" + str(e).replace("\n", "%0A"))
     if MODO == "statistiche":
         return
     import tiktok
